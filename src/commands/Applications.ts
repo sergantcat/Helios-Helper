@@ -1,0 +1,1 @@
+// Website api to close the apps 

@@ -2,10 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  SlashCommandBuilder,
+} from 'discord.js';
+import type {
   AutocompleteInteraction,
   ChatInputCommandInteraction,
   ClientEvents,
-  SlashCommandBuilder,
   SlashCommandSubcommandsOnlyBuilder,
 } from 'discord.js';
 
