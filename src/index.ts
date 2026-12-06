@@ -8,6 +8,7 @@ import {
   REST,
   Routes,
   Partials,
+  ActivityType,
 } from "discord.js";
 import { loadCommands, loadEvents } from "./loader.js";
 
@@ -48,6 +49,12 @@ for (const event of events) {
 
 client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Ready! Logged in as ${readyClient.user.tag}`);
+  readyClient.user.setPresence({
+    activities: [
+      { name: "custom", state: "I love Eating Code Erycd14 Feeds me | Managing And Moderating H.E.C", type: ActivityType.Custom },
+    ],
+    status: "dnd",
+  });
 
   const rest = new REST({ version: "10" }).setToken(token);
   const commandData = [...commands.values()].map((command) =>
@@ -61,10 +68,9 @@ client.once(Events.ClientReady, async (readyClient) => {
       });
       console.log(`Registered ${commandData.length} guild command(s).`);
     } else {
-      await rest.put(Routes.applicationCommands(clientId), {
-        body: commandData,
-      });
-      console.log(`Registered ${commandData.length} global command(s).`);
+      console.warn(
+        "DISCORD_GUILD_ID is missing. Skipping slash command registration.",
+      );
     }
   } catch (error) {
     console.error("Failed to register slash commands:", error);
