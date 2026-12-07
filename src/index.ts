@@ -14,7 +14,13 @@ import { loadCommands, loadEvents } from "./loader.js";
 
 const token = process.env.DISCORD_TOKEN?.trim();
 const clientId = process.env.DISCORD_CLIENT_ID?.trim();
-const guildId = process.env.DISCORD_GUILD_ID?.trim();
+const guildIds = [
+  ...new Set(
+    [process.env.DISCORD_GUILD_ID, process.env.DISCORD_GUILD_ID_2]
+      .map((guildId) => guildId?.trim())
+      .filter((guildId): guildId is string => Boolean(guildId)),
+  ),
+];
 
 if (!token) {
   throw new Error("DISCORD_TOKEN is missing. Add it to the .env file.");
@@ -60,20 +66,55 @@ client.once(Events.ClientReady, async (readyClient) => {
   const commandData = [...commands.values()].map((command) =>
     command.data.toJSON(),
   );
+  const commandNames = new Set<string>();
+  const duplicateCommandNames = new Set<string>();
 
-  try {
-    if (guildId) {
-      await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
-        body: commandData,
-      });
-      console.log(`Registered ${commandData.length} guild command(s).`);
-    } else {
-      console.warn(
-        "DISCORD_GUILD_ID is missing. Skipping slash command registration.",
-      );
+  for (const command of commandData) {
+    const commandName = command.name.toLowerCase();
+    if (commandNames.has(commandName)) {
+      duplicateCommandNames.add(commandName);
     }
-  } catch (error) {
-    console.error("Failed to register slash commands:", error);
+    commandNames.add(commandName);
+  }
+
+  if (duplicateCommandNames.size > 0) {
+    console.error(
+      `Skipping slash-command registration because duplicate command names were found: ${[...duplicateCommandNames].join(", ")}`,
+    );
+    return;
+  }
+
+  if (guildIds.length === 0) {
+    console.warn(
+      "DISCORD_GUILD_ID and DISCORD_GUILD_ID_2 are missing. Skipping slash command registration.",
+    );
+  } else {
+    try {
+      await rest.put(Routes.applicationCommands(clientId), { body: [] });
+      console.log("Cleared global slash commands before guild registration.");
+    } catch (error) {
+      console.error(
+        "Failed to clear global slash commands; skipping guild registration to avoid duplicates:",
+        error,
+      );
+      return;
+    }
+
+    for (const guildId of guildIds) {
+      try {
+        await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
+          body: commandData,
+        });
+        console.log(
+          `Registered ${commandData.length} guild command(s) in guild ${guildId}.`,
+        );
+      } catch (error) {
+        console.error(
+          `Failed to register slash commands in guild ${guildId}:`,
+          error,
+        );
+      }
+    }
   }
 });
 

@@ -30,36 +30,60 @@ export interface BotEvent<K extends keyof ClientEvents = keyof ClientEvents> {
 export function findFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
 
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  const typescriptBasenames = new Set(
+    entries
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          entry.name.toLowerCase().endsWith('.ts') &&
+          !entry.name.toLowerCase().endsWith('.d.ts'),
+      )
+      .map((entry) =>
+        path.basename(entry.name, path.extname(entry.name)).toLowerCase(),
+      ),
+  );
+
+  return entries.flatMap((entry) => {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) return findFiles(fullPath);
 
+    const extension = path.extname(entry.name).toLowerCase();
+    const basename = path.basename(entry.name, extension).toLowerCase();
     const isValidScript =
-      (entry.name.endsWith('.ts') || entry.name.endsWith('.js')) &&
-      !entry.name.endsWith('.d.ts');
+      (extension === '.ts' && !entry.name.toLowerCase().endsWith('.d.ts')) ||
+      (extension === '.js' && !typescriptBasenames.has(basename));
 
     return isValidScript ? [fullPath] : [];
   });
 }
 
-
 export async function loadCommands(dir: string): Promise<Map<string, Command>> {
   const commands = new Map<string, Command>();
+  const commandFiles = new Map<string, string>();
 
   for (const file of findFiles(dir)) {
     const imported = await import(pathToFileURL(file).href);
     const command: Partial<Command> = imported.default ?? imported;
 
-    if (!command?.data?.name || typeof command.execute !== 'function') continue;
+    if (!command?.data?.name) continue;
 
-    const name = command.data.name;
+    if (typeof command.execute !== 'function') {
+      console.warn(
+        `Skipping slash command in ${file}: missing an exported execute function.`,
+      );
+      continue;
+    }
+
+    const name = command.data.name.toLowerCase();
     if (commands.has(name)) {
       throw new Error(
-        `Duplicate command name "${name}" in ${file}`
+        `Duplicate slash command "${name}" in ${commandFiles.get(name)} and ${file}`,
       );
     }
 
     commands.set(name, command as Command);
+    commandFiles.set(name, file);
   }
 
   return commands;
