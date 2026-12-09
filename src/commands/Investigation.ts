@@ -8,6 +8,7 @@ import {
   ThumbnailBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
+  PermissionFlagsBits,
 } from "discord.js";
 
 import { db } from "../db.js";
@@ -16,6 +17,7 @@ import { randomUUID } from "node:crypto";
 export const data = new SlashCommandBuilder()
   .setName("investigation")
   .setDescription("Investigation command")
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
   .addSubcommand((subcommand) =>
     subcommand
       .setName("start")
@@ -65,24 +67,20 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     return;
   }
 
-  const permissionRoleId = process.env.INVESTIGATION_PERMISSION_ROLE_ID?.trim();
-  if (permissionRoleId) {
-    const member = await interaction.guild.members.fetch(interaction.user.id);
-    if (!member.roles.cache.has(permissionRoleId)) {
-      const container = new ContainerBuilder()
-        .setAccentColor(Colors.Red)
-        .addTextDisplayComponents((textdisplayComponent) =>
-          textdisplayComponent.setContent(
-            "You do not have permission to start an investigation.",
-          ),
-        );
+  if (!PermissionFlagsBits.Administrator) {
+    const container = new ContainerBuilder()
+      .setAccentColor(Colors.Red)
+      .addTextDisplayComponents((textDisplay) =>
+        textDisplay.setContent(
+          "You do not have permission to use this command.",
+        ),
+      );
 
-      await interaction.editReply({
-        components: [container],
-        flags: MessageFlags.IsComponentsV2,
-      });
-      return;
-    }
+    await interaction.editReply({
+      components: [container],
+      flags: MessageFlags.IsComponentsV2,
+    });
+    return;
   }
 
   if (subcommand === "start") {
@@ -266,26 +264,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   if (subcommand === "end") {
     const investigationId = randomUUID();
     const user = interaction.options.getUser("user", true);
-
-    const permissionRoleId = process.env.INVESTIGATION_PERMISSION_ROLE_ID?.trim();
-    if (permissionRoleId) {
-      const member = await interaction.guild.members.fetch(interaction.user.id);
-      if (!member.roles.cache.has(permissionRoleId)) {
-        const container = new ContainerBuilder()
-          .setAccentColor(Colors.Red)
-          .addTextDisplayComponents((textDisplay) =>
-            textDisplay.setContent(
-              "You do not have permission to end an investigation.",
-            ),
-          );
-
-        await interaction.editReply({
-          components: [container],
-          flags: MessageFlags.IsComponentsV2,
-        });
-        return;
-      }
-    }
 
     const channelId = process.env.INVESTIGATION_CHANNEL_ID?.trim();
     const roleId = process.env.INVESTIGATION_ROLE_ID?.trim();
