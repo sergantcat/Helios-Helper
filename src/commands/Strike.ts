@@ -62,24 +62,7 @@ export const data = new SlashCommandBuilder()
           .setAutocomplete(true),
       ),
   )
-  .addSubcommand((sub) =>
-    sub
-      .setName("change")
-      .setDescription("Changes the strike on a user")
-      .addUserOption((o) =>
-        o
-          .setName("user")
-          .setDescription("User to change the strike")
-          .setRequired(true),
-      )
-      .addStringOption((o) =>
-        o
-          .setName("strike")
-          .setDescription("Strike to Change")
-          .setRequired(true)
-          .setAutocomplete(true),
-      ),
-  );
+ 
 
 export async function autocomplete(
   interaction: AutocompleteInteraction,
@@ -100,7 +83,7 @@ export async function autocomplete(
   let strikesQuery = db("strikes(new)")
     .select("id", "reason")
     .where({
-      user_id: String(userOption.value),
+      user: String(userOption.value),
       status: "active",
     })
     .orderBy("issued_at", "desc")
@@ -220,7 +203,7 @@ export async function execute(
     });
     await db("strikes(new)").insert({
       id: StrikeId,
-      user,
+      user: user.id,
 
       moderator: interaction.user.id,
       reason,
@@ -241,7 +224,7 @@ export async function execute(
     const user = interaction.options.getUser("user") ?? interaction.user;
     const strikes = await db("strikes(new)")
       .select("id", "reason", "moderator", "issued_at", "status")
-      .where({ user_id: user.id })
+      .where({ user: user.id })
       .orderBy("issued_at", "desc")
       .limit(16);
 
@@ -308,7 +291,7 @@ export async function execute(
       const updated = await trx("strikes(new)")
         .where({
           id: strikeId,
-          user,
+          user: user.id,
           status: "active",
         })
         .update({ status: "invalidated" });

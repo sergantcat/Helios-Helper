@@ -1,1 +1,0 @@
-// User join and leave greetings

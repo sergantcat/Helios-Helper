@@ -31,7 +31,12 @@ if (!clientId) {
 }
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessageReactions],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.GuildMessageReactions,
+  ],
   partials: [
     Partials.Channel,
     Partials.Message,
@@ -134,7 +139,21 @@ client.on(Events.InteractionCreate, async (interaction) => {
         error,
       );
       if (!interaction.responded) {
-        await interaction.respond([]);
+        try {
+          await interaction.respond([]);
+        } catch (respondError) {
+          if (
+            !(respondError &&
+              typeof respondError === "object" &&
+              "code" in respondError &&
+              respondError.code === 10062)
+          ) {
+            console.error(
+              "Failed to respond to expired autocomplete interaction:",
+              respondError,
+            );
+          }
+        }
       }
     }
     return;
