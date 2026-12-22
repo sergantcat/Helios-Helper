@@ -61,8 +61,7 @@ export const data = new SlashCommandBuilder()
           .setRequired(true)
           .setAutocomplete(true),
       ),
-  )
- 
+  );
 
 export async function autocomplete(
   interaction: AutocompleteInteraction,
@@ -243,7 +242,7 @@ export async function execute(
     }
 
     const container = new ContainerBuilder()
-      .setAccentColor(Colors.Blurple)
+      .setAccentColor(Colors.Red)
       .addTextDisplayComponents((textDisplay) =>
         textDisplay.setContent(`## Strikes for <@${user.id}>`),
       )
@@ -266,7 +265,7 @@ export async function execute(
 
       container.addTextDisplayComponents((textDisplay) =>
         textDisplay.setContent(
-          `**${index + 1}. \`\`\`\ ${shortReason}\`\`\`\ **\nID: \`${strike.id}\` • Status: ### ${strike.status} • Moderator: ${moderator} • Issued: ${issuedAt}`,
+          `**${index + 1}. \`\`\`\ ${shortReason}\`\`\`\ **\nID: \`${strike.id}\` • Status: ${strike.status} • Moderator: ${moderator} • Issued: ${issuedAt}`,
         ),
       );
     });
@@ -287,35 +286,27 @@ export async function execute(
     const user = interaction.options.getUser("user", true);
     const strikeId = interaction.options.getString("strike", true);
 
-    const invalidated = await db.transaction(async (trx) => {
-      const updated = await trx("strikes(new)")
-        .where({
-          id: strikeId,
-          user: user.id,
-          status: "active",
-        })
-        .update({ status: "invalidated" });
+    await db("strikes(new)")
+      .where({
+        id: strikeId,
+        user: user.id,
+        status: "active",
+      })
+      .delete();
 
-      if (!updated) return false;
-
-      await trx("punishments")
-        .where({
-          id: strikeId,
-          user_id: user.id,
-          status: "active",
-        })
-        .update({ status: "invalidated" });
-
-      return true;
-    });
+    await db("punishments")
+      .where({
+        id: strikeId,
+        user_id: user.id,
+        status: "active",
+      })
+      .update({ status: "invalidated" });
 
     const container = new ContainerBuilder()
-      .setAccentColor(invalidated ? Colors.Green : Colors.Red)
+      .setAccentColor(Colors.Green)
       .addTextDisplayComponents((textDisplay) =>
         textDisplay.setContent(
-          invalidated
-            ? `Strike \`${strikeId}\` was invalidated for <@${user.id}>.`
-            : "No active strike with that ID was found for the selected user.",
+          `Strike \`${strikeId}\` was terminated succesfully`,
         ),
       );
 
