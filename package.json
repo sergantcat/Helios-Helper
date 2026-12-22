@@ -1,20 +1,20 @@
 {
   "type": "module",
   "scripts": {
-    "start": "tsx src/index.ts",
+    "start": "node index.js",
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "dependencies": {
     "discord.js": "^14.28.1",
     "dotenv": "^18.0.10",
     "knex": "^3.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15"
   }
 }
