@@ -9,6 +9,10 @@ import {
   Routes,
   Partials,
   ActivityType,
+  ContainerBuilder,
+  Colors,
+  SeparatorSpacingSize,
+  MessageFlags,
 } from "discord.js";
 import { loadCommands, loadEvents } from "./loader.js";
 
@@ -62,7 +66,12 @@ client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Ready! Logged in as ${readyClient.user.tag}`);
   readyClient.user.setPresence({
     activities: [
-      { name: "custom", state: "I love Eating Code Erycd14 Feeds me | Managing And Moderating H.E.C", type: ActivityType.Custom },
+      {
+        name: "custom",
+        state:
+          "I love Eating Code Erycd14 Feeds me | Managing And Moderating H.E.C",
+        type: ActivityType.Custom,
+      },
     ],
     status: "dnd",
   });
@@ -143,10 +152,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
           await interaction.respond([]);
         } catch (respondError) {
           if (
-            !(respondError &&
+            !(
+              respondError &&
               typeof respondError === "object" &&
               "code" in respondError &&
-              respondError.code === 10062)
+              respondError.code === 10062
+            )
           ) {
             console.error(
               "Failed to respond to expired autocomplete interaction:",
@@ -169,6 +180,25 @@ client.on(Events.InteractionCreate, async (interaction) => {
     });
     return;
   }
+  const container = new ContainerBuilder()
+    .setAccentColor(Colors.Red)
+    .addTextDisplayComponents((textDisplay) =>
+      textDisplay.setContent("# An Error Occurred"),
+    )
+    .addSeparatorComponents((separator) =>
+      separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+    )
+    .addTextDisplayComponents((textDisplay) =>
+      textDisplay.setContent(
+        "If this issue keeps happening, contact erycd14 or make a bug report.",
+      ),
+    )
+    .addSeparatorComponents((separator) =>
+      separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+    )
+    .addTextDisplayComponents((textDisplay) =>
+      textDisplay.setContent(`${interaction.client.user.username}`),
+    );
 
   try {
     await command.execute(interaction as ChatInputCommandInteraction);
@@ -176,8 +206,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     console.error(`Error executing /${interaction.commandName}:`, error);
 
     const response = {
-      content: "There was an error while executing this command.",
-      ephemeral: true,
+      components: [container],
+      flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
     };
 
     if (interaction.replied || interaction.deferred) {

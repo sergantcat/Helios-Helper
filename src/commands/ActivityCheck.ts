@@ -13,24 +13,22 @@ export const data = new SlashCommandBuilder()
   .setName("activitycheck")
   .setDescription("Activity Check Commands")
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addSubcommand((sub) =>
-    sub
-      .setName("mod")
-      .setDescription("Creates an activity check for moderators"),
-  )
-  .addSubcommand((sub) =>
-    sub
-      .setName("tester")
-      .setDescription("Creates an activity check for testers"),
-  )
-  .addSubcommand((sub) =>
-    sub.setName("dev").setDescription("Creates an Dev activity Check"),
+  .addStringOption((o) =>
+    o
+      .setName("type")
+      .setDescription("Type of the Activity Check")
+      .addChoices(
+        { name: "Developers", value: "dev" },
+        { name: "Testers", value: "tester" },
+        { name: "Moderation", value: "mod" },
+      )
+      .setRequired(true),
   );
 
 export async function execute(
   interaction: ChatInputCommandInteraction,
 ): Promise<void> {
-  const sub = interaction.options.getSubcommand();
+  const type = interaction.options.getString("type");
 
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
     const container = new ContainerBuilder()
@@ -47,7 +45,7 @@ export async function execute(
     });
     return;
   }
-  if (sub === "mod") {
+  if (type === "mod") {
     const activitycontainer = new ContainerBuilder()
       .setAccentColor(Colors.Yellow)
       .addTextDisplayComponents((textdisplaycomponents) =>
@@ -92,7 +90,7 @@ export async function execute(
     });
     return;
   }
-  if (sub === "dev") {
+  if (type === "dev") {
     const activitycontainer = new ContainerBuilder()
       .setAccentColor(Colors.Yellow)
       .addTextDisplayComponents((textdisplaycomponents) =>
@@ -136,7 +134,7 @@ export async function execute(
       flags: MessageFlags.Ephemeral,
     });
   }
-  if (sub === "tester") {
+  if (type === "tester") {
     const activitycontainer = new ContainerBuilder()
       .setAccentColor(Colors.Yellow)
       .addTextDisplayComponents((textdisplaycomponents) =>
