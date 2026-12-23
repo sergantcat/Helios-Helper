@@ -38,7 +38,7 @@ const repositoryVersion = (): string => {
 };
 
 export const data = new SlashCommandBuilder()
-  .setName("about")
+  .setName("info")
   .setDescription("Displays Information About the Bot");
 
 export async function execute(
@@ -62,7 +62,7 @@ export async function execute(
 ### Postgres Version: ${packageVersion("pg")}\n
 ### TypeScript Version: ${packageVersion("typescript")}\n
 ### dotenv Version ${packageVersion("dotenv")}\n
-### Build: ${repositoryVersion()}\n
+### Commit ID: ${repositoryVersion()}\n
 ### Version: ${projectVersion}`      ),
     )
     .addSeparatorComponents((SeparatorComponent) =>
