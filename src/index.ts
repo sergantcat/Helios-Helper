@@ -16,8 +16,22 @@ import {
 } from "discord.js";
 import { loadCommands, loadEvents } from "./loader.js";
 
-const token = process.env.DISCORD_TOKEN?.trim();
-const clientId = process.env.DISCORD_CLIENT_ID?.trim();
+function requireEnv(name: string, message: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(message);
+  }
+  return value;
+}
+
+const token = requireEnv(
+  "DISCORD_TOKEN",
+  "DISCORD_TOKEN is missing. Add it to the .env file.",
+);
+const clientId = requireEnv(
+  "DISCORD_CLIENT_ID",
+  "DISCORD_CLIENT_ID is missing. Add it to the .env file.",
+);
 const guildIds = [
   ...new Set(
     [process.env.DISCORD_GUILD_ID, process.env.DISCORD_GUILD_ID_2]
@@ -25,14 +39,6 @@ const guildIds = [
       .filter((guildId): guildId is string => Boolean(guildId)),
   ),
 ];
-
-if (!token) {
-  throw new Error("DISCORD_TOKEN is missing. Add it to the .env file.");
-}
-
-if (!clientId) {
-  throw new Error("DISCORD_CLIENT_ID is missing. Add it to the .env file.");
-}
 
 const client = new Client({
   intents: [
@@ -49,10 +55,11 @@ const client = new Client({
   ],
 });
 
-const commands = await loadCommands(
-  path.resolve(process.cwd(), "src", "commands"),
-);
-const events = await loadEvents(path.resolve(process.cwd(), "src", "events"));
+async function startBot() {
+  const commands = await loadCommands(
+    path.resolve(process.cwd(), "src", "commands"),
+  );
+  const events = await loadEvents(path.resolve(process.cwd(), "src", "events"));
 
 for (const event of events) {
   if (event.once) {
@@ -218,4 +225,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
-await client.login(token);
+  await client.login(token);
+}
+
+startBot().catch((error) => {
+  console.error("Failed to start the bot:", error);
+  process.exitCode = 1;
+});
