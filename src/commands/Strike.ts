@@ -60,6 +60,12 @@ export const data = new SlashCommandBuilder()
           .setDescription("Strike to delete from the Databse")
           .setRequired(true)
           .setAutocomplete(true),
+      )
+      .addStringOption((o) =>
+        o
+          .setName("comment")
+          .setDescription("Comment For the User")
+          .setRequired(false),
       ),
   );
 
@@ -114,7 +120,7 @@ export async function execute(
 
   const member = await interaction.guild!.members.fetch(interaction.user.id);
 
-  if (!PermissionFlagsBits.ModerateMembers) {
+  if (!member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
     const container = new ContainerBuilder()
       .setAccentColor(Colors.Red)
       .addTextDisplayComponents((textDisplay) =>
@@ -149,7 +155,7 @@ export async function execute(
     const strikecontainer = new ContainerBuilder()
       .setAccentColor(Colors.DarkRed)
       .addTextDisplayComponents((textDisplay) =>
-        textDisplay.setContent("# Youv'e been Striked "),
+        textDisplay.setContent("# You have Recived a Strike"),
       )
       .addSeparatorComponents((separator) =>
         separator.setDivider(true).setSpacing(SeparatorSpacingSize.Large),
@@ -163,13 +169,17 @@ export async function execute(
         separator.setDivider(true).setSpacing(SeparatorSpacingSize.Large),
       )
       .addTextDisplayComponents((textDisplay) =>
-        textDisplay.setContent(` Reason : >>> \`\`\`${reason}\`\`\`\n`),
+        textDisplay.setContent(` Reason : \`\`\`${reason}\`\`\`\n`),
+      )
+      .addSeparatorComponents((separator) =>
+        separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+      )
+      .addTextDisplayComponents((textDisplay) =>
+        textDisplay.setContent(` ID : \`\`\`${StrikeId}\`\`\`\n`),
       )
       .addSeparatorComponents((separator) => separator.setDivider(true))
       .addTextDisplayComponents((textDisplay) =>
-        textDisplay.setContent(
-          `${interaction.client.user.username} ● ${StrikeId}`,
-        ),
+        textDisplay.setContent(`${interaction.client.user.username}`),
       );
     try {
       await user.send({
@@ -177,7 +187,7 @@ export async function execute(
         flags: MessageFlags.IsComponentsV2,
       });
     } catch (error) {
-      console.error("Failed to send DM to user:", error);
+      console.error("Failed to Send a DM Notice to the user", error);
       const containerer = new ContainerBuilder()
         .setAccentColor(Colors.Red)
         .addTextDisplayComponents((textDisplay) =>
@@ -193,7 +203,7 @@ export async function execute(
       .setAccentColor(Colors.DarkGreen)
       .addTextDisplayComponents((TextDisplayComponent) =>
         TextDisplayComponent.setContent(
-          `### Issued a Strike for <@${user.id}>\nStrike ID : \`\`\`\ ${StrikeId}\`\`\`\ `,
+          `### Succesfully Created a Strike Record for <@${user.id}>\nStrike ID : \`\`\`\ ${StrikeId}\`\`\`\ Reason: \`\`\`\ ${reason}\`\`\`\ `,
         ),
       );
     await interaction.reply({
@@ -231,7 +241,7 @@ export async function execute(
       const container = new ContainerBuilder()
         .setAccentColor(Colors.Grey)
         .addTextDisplayComponents((textDisplay) =>
-          textDisplay.setContent(`No strikes found for ${user.tag}.`),
+          textDisplay.setContent(`Record Is Empty For ${user.tag}.`),
         );
 
       await interaction.reply({
@@ -244,7 +254,7 @@ export async function execute(
     const container = new ContainerBuilder()
       .setAccentColor(Colors.Red)
       .addTextDisplayComponents((textDisplay) =>
-        textDisplay.setContent(`## Strikes for <@${user.id}>`),
+        textDisplay.setContent(`## Strikes Record For <@${user.id}>`),
       )
       .addSeparatorComponents((separator) => separator.setDivider(true));
 
@@ -272,7 +282,7 @@ export async function execute(
 
     if (strikes.length > 15) {
       container.addTextDisplayComponents((textDisplay) =>
-        textDisplay.setContent("Showing the latest 15 strikes."),
+        textDisplay.setContent("Showing the latest 15 strike records."),
       );
     }
 
@@ -285,6 +295,7 @@ export async function execute(
   if (sub === "delete") {
     const user = interaction.options.getUser("user", true);
     const strikeId = interaction.options.getString("strike", true);
+    const comment = interaction.options.getString("comment");
 
     await db("strikes(new)")
       .where({
@@ -302,11 +313,42 @@ export async function execute(
       })
       .update({ status: "invalidated" });
 
+    const strikeremovalcontainer = new ContainerBuilder()
+      .setAccentColor(Colors.Green)
+      .addTextDisplayComponents((TextDisplayComponent) =>
+        TextDisplayComponent.setContent(
+          "# A Strike has Been Deleted From Your Record",
+        ),
+      )
+      .addSeparatorComponents((separator) =>
+        separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+      );
+    if (comment) {
+      strikeremovalcontainer.addTextDisplayComponents((TextDisplayComponent) =>
+        TextDisplayComponent.setContent(` \`\`\`\ ${comment}\`\`\`\ `),
+      );
+    }
+    strikeremovalcontainer
+      .addSeparatorComponents((separator) =>
+        separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+      )
+      .addTextDisplayComponents((TextDisplayComponent) =>
+        TextDisplayComponent.setContent(
+          `Strike ID :\`\`\`\ ${strikeId}\`\`\`\ `,
+        ),
+      )
+      .addSeparatorComponents((separator) =>
+        separator.setDivider(true).setSpacing(SeparatorSpacingSize.Small),
+      )
+      .addTextDisplayComponents((TextDisplayComponent) =>
+        TextDisplayComponent.setContent(`${interaction.client.user.username}`),
+      );
+
     const container = new ContainerBuilder()
       .setAccentColor(Colors.Green)
       .addTextDisplayComponents((textDisplay) =>
         textDisplay.setContent(
-          `Strike \`${strikeId}\` was terminated succesfully`,
+          `### Succesfully Removed a Strike Record from the ${user}.\n Strike ID : \`\`\`\ ${strikeId}\`\`\`\ `,
         ),
       );
 
@@ -314,6 +356,10 @@ export async function execute(
       components: [container],
       flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
       allowedMentions: { parse: [] },
+    });
+    await user.send({
+      components: [strikeremovalcontainer],
+      flags: MessageFlags.IsComponentsV2,
     });
   }
 }

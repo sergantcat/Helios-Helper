@@ -67,7 +67,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     return;
   }
 
-  if (!PermissionFlagsBits.Administrator) {
+  if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
     const container = new ContainerBuilder()
       .setAccentColor(Colors.Red)
       .addTextDisplayComponents((textDisplay) =>

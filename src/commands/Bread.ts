@@ -14,11 +14,10 @@ export const data = new SlashCommandBuilder()
 export async function execute(
   interaction: ChatInputCommandInteraction,
 ): Promise<void> {
-  const container = new ContainerBuilder()
-    .setAccentColor(Colors.Aqua)
-    .addTextDisplayComponents((TextDisplayComponent) =>
+  const container = new ContainerBuilder().addTextDisplayComponents(
+    (TextDisplayComponent) =>
       TextDisplayComponent.setContent(`🍞 Bread <@${interaction.user.id}>`),
-    );
+  );
   await interaction.reply({
     components: [container],
     flags: MessageFlags.IsComponentsV2,
