@@ -8,8 +8,8 @@ import {
 import { spawn } from "node:child_process";
 
 export const data = new SlashCommandBuilder()
-  .setName("pull")
-  .setDescription("Pulls new files from GitHub to the bot's codebase");
+  .setName("update-deploy")
+  .setDescription("Deploys the updated/new files from GitHub");
 
 export async function execute(
   interaction: ChatInputCommandInteraction,
@@ -100,4 +100,7 @@ export async function execute(
       allowedMentions: { parse: [] },
     });
   }
+  setTimeout(() => {
+    process.exit(0);
+  }, 1000);
 }

@@ -9,9 +9,12 @@ import {
   TextDisplayComponent,
   MessageFlags,
   SeparatorComponent,
+  ButtonBuilder,
+  ButtonStyle,
+  ActionRowBuilder,
 } from "discord.js";
 
-import { readFileSync } from "node:fs";
+import { link, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const lock = JSON.parse(
@@ -44,11 +47,34 @@ export const data = new SlashCommandBuilder()
 export async function execute(
   interaction: ChatInputCommandInteraction,
 ): Promise<void> {
+  const linkbutton = new ButtonBuilder()
+    .setLabel("Repository")
+    .setURL("https://github.com/sergantcat/Helios-Manager")
+    .setStyle(ButtonStyle.Link);
   const containter = new ContainerBuilder()
     .setAccentColor(Colors.Red)
     .addTextDisplayComponents((TextDisplayComponent) =>
+      TextDisplayComponent.setContent(`# Helios Manager Overview`),
+    )
+    .addSeparatorComponents((SeparatorComponent) =>
+      SeparatorComponent.setDivider(true).setSpacing(
+        SeparatorSpacingSize.Small,
+      ),
+    )
+    .addTextDisplayComponents((TextDisplayComponent) =>
       TextDisplayComponent.setContent(
-        `# Helios Helper Information`,
+        `### discord.js Version: ${packageVersion("discord.js")}
+
+### Postgres Version: ${packageVersion("pg")}
+
+### TypeScript Version: ${packageVersion("typescript")}
+
+### dotenv Version ${packageVersion("dotenv")}
+
+### Commit ID: ${repositoryVersion()}
+
+### Version: ${projectVersion}
+`,
       ),
     )
     .addSeparatorComponents((SeparatorComponent) =>
@@ -58,12 +84,11 @@ export async function execute(
     )
     .addTextDisplayComponents((TextDisplayComponent) =>
       TextDisplayComponent.setContent(
-        `### discord.js Version: ${packageVersion("discord.js")}\n
-### Postgres Version: ${packageVersion("pg")}\n
-### TypeScript Version: ${packageVersion("typescript")}\n
-### dotenv Version ${packageVersion("dotenv")}\n
-### Commit ID: ${repositoryVersion()}\n
-### Version: ${projectVersion}`      ),
+        `### This Integration is Open Source, the source code can be viewed by pressing the button Below.`,
+      ),
+    )
+    .addActionRowComponents(
+      new ActionRowBuilder<ButtonBuilder>().addComponents(linkbutton),
     )
     .addSeparatorComponents((SeparatorComponent) =>
       SeparatorComponent.setDivider(true).setSpacing(

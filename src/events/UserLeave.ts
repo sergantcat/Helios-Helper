@@ -31,7 +31,7 @@ export async function execute(
       new SectionBuilder()
         .addTextDisplayComponents(
           new TextDisplayBuilder().setContent(
-            `${fullMember} left the server.`,
+            `# ${fullMember} left the server.`,
           ),
         )
         .setThumbnailAccessory(
